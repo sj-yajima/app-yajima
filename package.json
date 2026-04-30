@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "deploy:backend": "cross-env CI=true GITHUB_ACTIONS=true npx ampx pipeline-deploy --branch main --app-id df0g9nuzvotdk"
+  },
   "dependencies": {
     "@aws-amplify/ui-vue": "^4.4.3",
     "@aws-sdk/client-bedrock-runtime": "^3.1030.0",
@@ -21,6 +27,7 @@
     "aws-cdk": "^2.137.0",
     "aws-cdk-lib": "^2.137.0",
     "constructs": "^10.3.0",
+    "cross-env": "^10.1.0",
     "esbuild": "^0.20.2",
     "npm-run-all2": "^6.1.2",
     "tsx": "^4.7.2",
