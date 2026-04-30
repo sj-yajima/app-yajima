@@ -1,0 +1,137 @@
+/* 未ログイン時: サインインを画面中央にカード風で表示 */
+.auth-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  padding: clamp(1.5rem, 5vw, 3rem) 1rem;
+  box-sizing: border-box;
+}
+
+/* ログイン後はアプリ本体用に中央寄せをやめる */
+.auth-page:has(.app-shell) {
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: 0;
+}
+
+.auth-page [data-amplify-authenticator] {
+  width: 100%;
+  max-width: 30rem;
+  --amplify-components-authenticator-router-border-width: 0;
+  --amplify-components-authenticator-router-box-shadow:
+    0 22px 55px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  /* 上下左右に余白（入力が端に張り付かないように） */
+  --amplify-components-authenticator-form-padding: 1.25rem 1.75rem 1.5rem;
+  --amplify-radius-medium: 12px;
+  --amplify-components-fieldcontrol-border-radius: 10px;
+  --amplify-components-button-border-radius: 12px;
+  --amplify-components-button-large-border-radius: 12px;
+  --amplify-components-button-primary-background-color: #334155;
+  --amplify-components-button-primary-hover-background-color: #1e293b;
+  --amplify-components-fieldcontrol-border-color: #e2e8f0;
+  --amplify-components-fieldcontrol-focus-box-shadow: 0 0 0 3px rgba(51, 65, 85, 0.22);
+  --amplify-components-tabs-item-active-border-color: #334155;
+  --amplify-components-tabs-item-active-color: #334155;
+  --amplify-components-tabs-item-color: #64748b;
+  --amplify-components-button-link-color: #475569;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+/* タブ行: 左右に余白・タブ間を空ける */
+.auth-page [data-amplify-authenticator] [role="tablist"],
+.auth-page [data-amplify-authenticator] .amplify-tabs__list {
+  padding: 0.35rem 1.25rem 0;
+  gap: 0.5rem;
+  box-sizing: border-box;
+}
+
+.auth-page [data-amplify-authenticator] [role="tab"],
+.auth-page [data-amplify-authenticator] .amplify-tabs__item {
+  flex: 1 1 0;
+  text-align: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  font-size: 0.95rem;
+}
+
+/* メインボタンをカードの角丸に合わせる（サインイン / アカウント作成の送信ボタン含む） */
+.auth-page [data-amplify-authenticator] .amplify-button--primary {
+  border-radius: 12px;
+}
+
+.auth-page [data-amplify-authenticator] button[type="submit"].amplify-button--primary,
+.auth-page [data-amplify-authenticator] .amplify-tabs__panel .amplify-button--primary,
+.auth-page [data-amplify-authenticator] button.amplify-button--fullwidth.amplify-button--primary {
+  border-radius: 12px !important;
+}
+
+/* フィールドの縦間隔 */
+.auth-page [data-amplify-authenticator] .amplify-field {
+  margin-bottom: 0.15rem;
+}
+
+/*
+ * メール欄だけ: 単独入力で左端の角が直角になることがあるため角丸を補う。
+ * パスワードは表示切替ボタン付きフィールドグループのため触らない（目アイコンが離れるのを防ぐ）。
+ */
+.auth-page [data-amplify-authenticator] input[type="email"] {
+  border-radius: 10px !important;
+}
+
+/* 確認コード（OTP）: 左端だけ角が落ちることがあるため角丸を明示 */
+.auth-page [data-amplify-authenticator] input[autocomplete="one-time-code"],
+.auth-page [data-amplify-authenticator] input[inputmode="numeric"],
+.auth-page [data-amplify-authenticator] input[name="confirmation_code"],
+.auth-page [data-amplify-authenticator] input[name="code"] {
+  border-radius: 10px !important;
+}
+
+/*
+ * 注意: .amplify-field に amplify-password-field が付くわけではないため、
+ * 「.amplify-field:not(.amplify-password-field) input」で丸めると
+ * type=password の入力にも角丸が当たり、目ボタンと二重枠＋隙間になってしまう。
+ * OTP は上の属性セレクタでカバーする。
+ */
+
+.auth-page:has(.app-shell) [data-amplify-authenticator] {
+  max-width: none;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ログイン後は Authenticator ヘッダー（ブランド）を隠す */
+.auth-page:has(.app-shell) .auth-brand {
+  display: none;
+}
+
+.auth-brand {
+  text-align: center;
+  margin: 0 auto;
+  padding: 1.75rem 1.75rem 1rem;
+  max-width: 30rem;
+  box-sizing: border-box;
+}
+
+.auth-brand-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 4vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+}
+
+.auth-brand-sub {
+  margin: 0.5rem auto 0;
+  font-size: 0.9rem;
+  color: #64748b;
+  line-height: 1.5;
+  max-width: 22rem;
+}
+

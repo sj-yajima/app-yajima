@@ -1,17 +1,93 @@
-import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
+/**
+ * データの形と API（モデル・カスタム操作）の定義。
+ * レビュー比較: Comprehend と Bedrock の結果を同一ミューテーションで返す。
+ */
+import {
+  type ClientSchema,
+  a,
+  defineData,
+} from "@aws-amplify/backend";
+import { analyze } from "../functions/analyze/resource";
 
-/*== STEP 1 ===============================================================
-The section below creates a Todo database table with a "content" field. Try
-adding a new "isDone" field as a boolean. The authorization rule below
-specifies that any user authenticated via an API key can "create", "read",
-"update", and "delete" any "Todo" records.
-=========================================================================*/
 const schema = a.schema({
-  Todo: a
+  SentimentLabel: a.enum([
+    "POSITIVE",
+    "NEGATIVE",
+    "NEUTRAL",
+    "MIXED",
+  ]),
+
+  /** Comprehend 側のスコアとキーフレーズ（JSON 文字列: [{ text, score }]） */
+  ComprehendAnalytics: a.customType({
+    sentiment: a.ref("SentimentLabel"),
+    positive: a.float(),
+    negative: a.float(),
+    neutral: a.float(),
+    mixed: a.float(),
+    keyPhrasesJson: a.string(),
+  }),
+
+  /** Bedrock 側の解釈（4 スコアはモデル推定。欠損時は Lambda で主ラベルから疑似値） */
+  BedrockAnalytics: a.customType({
+    sentiment: a.ref("SentimentLabel"),
+    positive: a.float(),
+    negative: a.float(),
+    neutral: a.float(),
+    mixed: a.float(),
+    explanation: a.string(),
+    rawResponseJson: a.string(),
+  }),
+
+  LatencyBreakdown: a.customType({
+    languageDetectionMs: a.float(),
+    comprehendMs: a.float(),
+    bedrockMs: a.float(),
+    totalMs: a.float(),
+  }),
+
+  /** ミューテーションの戻り値（比較分析のスナップショット） */
+  ComparisonResult: a.customType({
+    detectedLanguageCode: a.string(),
+    detectedLanguageScore: a.float(),
+    comprehend: a.ref("ComprehendAnalytics"),
+    bedrock: a.ref("BedrockAnalytics"),
+    timings: a.ref("LatencyBreakdown"),
+  }),
+
+  /** 分析1回分の永続ログ（旧 SentimentLog を置き換え） */
+  Analysis: a
     .model({
-      content: a.string(),
+      inputText: a.string().required(),
+      detectedLanguageCode: a.string(),
+      detectedLanguageScore: a.float(),
+      comprehendSentiment: a.ref("SentimentLabel"),
+      comprehendPositive: a.float(),
+      comprehendNegative: a.float(),
+      comprehendNeutral: a.float(),
+      comprehendMixed: a.float(),
+      comprehendKeyPhrasesJson: a.string(),
+      bedrockSentiment: a.ref("SentimentLabel"),
+      bedrockPositive: a.float(),
+      bedrockNegative: a.float(),
+      bedrockNeutral: a.float(),
+      bedrockMixed: a.float(),
+      bedrockExplanation: a.string(),
+      bedrockRawResponseJson: a.string(),
+      languageDetectionMs: a.float(),
+      comprehendMs: a.float(),
+      bedrockMs: a.float(),
+      totalMs: a.float(),
     })
-    .authorization((allow) => [allow.publicApiKey()]),
+    .authorization((allow) => [allow.owner()]),
+
+  compareReviewAnalysis: a
+    .mutation()
+    .arguments({
+      text: a.string().required(),
+    })
+    .returns(a.ref("ComparisonResult"))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(analyze)),
 });
 
 export type Schema = ClientSchema<typeof schema>;
@@ -19,39 +95,9 @@ export type Schema = ClientSchema<typeof schema>;
 export const data = defineData({
   schema,
   authorizationModes: {
-    defaultAuthorizationMode: "apiKey",
-    // API Key is used for a.allow.public() rules
+    defaultAuthorizationMode: "userPool",
     apiKeyAuthorizationMode: {
       expiresInDays: 30,
     },
   },
 });
-
-/*== STEP 2 ===============================================================
-Go to your frontend source code. From your client-side code, generate a
-Data client to make CRUDL requests to your table. (THIS SNIPPET WILL ONLY
-WORK IN THE FRONTEND CODE FILE.)
-
-Using JavaScript or Next.js React Server Components, Middleware, Server 
-Actions or Pages Router? Review how to generate Data clients for those use
-cases: https://docs.amplify.aws/gen2/build-a-backend/data/connect-to-API/
-=========================================================================*/
-
-/*
-"use client"
-import { generateClient } from "aws-amplify/data";
-import type { Schema } from "@/amplify/data/resource";
-
-const client = generateClient<Schema>() // use this Data client for CRUDL requests
-*/
-
-/*== STEP 3 ===============================================================
-Fetch records from the database and use them in your frontend component.
-(THIS SNIPPET WILL ONLY WORK IN THE FRONTEND CODE FILE.)
-=========================================================================*/
-
-/* For example, in a React component, you can use this snippet in your
-  function's RETURN statement */
-// const { data: todos } = await client.models.Todo.list()
-
-// return <ul>{todos.map(todo => <li key={todo.id}>{todo.content}</li>)}</ul>
